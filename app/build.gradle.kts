@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         // Change this to something unique (e.g. ie.yourname.fairly) before publishing.
-        applicationId = "com.fairly.app"
+        applicationId = "ie.danish.fairly"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
