@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A receipt with a torn zig-zag bottom, split down the middle by a dashed line:
+     the whole product in one shape. Drawn inside the 66dp safe zone of a 108dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- receipt body -->
+    <path
+        android:fillColor="#FFFAF6EE"
+        android:pathData="M36,28 L72,28 Q74,28 74,30 L74,78 L70,74 L66,78 L62,74 L58,78 L54,74 L50,78 L46,74 L42,78 L38,74 L34,78 L34,30 Q34,28 36,28 Z" />
+    <!-- line items -->
+    <path
+        android:fillColor="#FF1F6F5C"
+        android:pathData="M40,36 h10 v3 h-10 z M40,43 h10 v3 h-10 z M40,50 h8 v3 h-8 z M58,36 h10 v3 h-10 z M58,43 h10 v3 h-10 z M60,50 h8 v3 h-8 z" />
+    <!-- dashed split line -->
+    <path
+        android:fillColor="#FFE07A5F"
+        android:pathData="M53,32 h2 v5 h-2 z M53,40 h2 v5 h-2 z M53,48 h2 v5 h-2 z M53,56 h2 v5 h-2 z M53,64 h2 v5 h-2 z" />
+</vector>

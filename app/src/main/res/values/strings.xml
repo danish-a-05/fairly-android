@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fairly</string>
+    <string name="biometric_title">Unlock Fairly</string>
+    <string name="biometric_subtitle">Confirm it\'s you to see your balances</string>
+</resources>
