@@ -80,6 +80,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.biometric)
     implementation(libs.mlkit.document.scanner)
+    implementation(libs.mlkit.text.recognition)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

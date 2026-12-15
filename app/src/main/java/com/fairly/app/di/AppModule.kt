@@ -7,6 +7,7 @@ import com.fairly.app.data.auth.AuthRepository
 import com.fairly.app.data.auth.FirebaseAuthRepository
 import com.fairly.app.data.auth.LocalAuthRepository
 import com.fairly.app.data.expenses.ExpenseRepository
+import com.fairly.app.data.ocr.ReceiptTextReader
 import com.fairly.app.data.settings.SettingsRepository
 import dagger.Module
 import dagger.Provides
@@ -32,6 +33,11 @@ object AppModule {
     @Provides
     @Singleton
     fun provideExpenseRepository(): ExpenseRepository = ExpenseRepository()
+
+    @Provides
+    @Singleton
+    fun provideReceiptTextReader(@ApplicationContext context: Context): ReceiptTextReader =
+        ReceiptTextReader(context)
 
     @Provides
     @Singleton
