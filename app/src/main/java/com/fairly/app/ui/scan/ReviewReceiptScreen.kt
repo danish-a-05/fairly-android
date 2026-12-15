@@ -1,6 +1,12 @@
 package com.fairly.app.ui.scan
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -224,6 +230,7 @@ fun ReviewReceiptScreen(nav: NavController, vm: ExpensesViewModel = hiltViewMode
                     }
                 }
             }
+            d.scannedText?.let { text -> item { ScannedTextPanel(text) } }
             item { Spacer(Modifier.height(Spacing.xl)) }
         }
     }
@@ -329,6 +336,50 @@ fun StepIndicator(current: Int, total: Int = 3) {
                     "${i + 1}. ${labels.getOrElse(i) { "" }}",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (i < current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Collapsible view of the raw text the scanner read. Lets people (and you, while
+ * building the parser) check a misread price against what was actually on the paper.
+ */
+@Composable
+private fun ScannedTextPanel(text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val rotation by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md, vertical = Spacing.md)
+            .animateContentSize(),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = if (open) "Hide scanned text" else "Show scanned text") { open = !open }
+                .padding(vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("What the scanner read", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Icon(
+                Icons.Outlined.ExpandMore, contentDescription = null,
+                modifier = Modifier.rotate(rotation),
+            )
+        }
+        if (open) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text,
+                    style = ReceiptLine,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(Spacing.md),
                 )
             }
         }

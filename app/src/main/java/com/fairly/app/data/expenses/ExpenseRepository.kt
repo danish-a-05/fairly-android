@@ -1,6 +1,7 @@
 package com.fairly.app.data.expenses
 
 import com.fairly.app.core.money.Money
+import com.fairly.app.core.ocr.OcrResult
 import com.fairly.app.core.split.DebtSimplifier
 import com.fairly.app.core.split.SplitCalculator
 import com.fairly.app.data.model.Category
@@ -70,13 +71,13 @@ class ExpenseRepository {
     // ---- Draft (scan flow) ----
 
     /**
-     * Called with the photo from the ML Kit document scanner.
-     * TODO(2.2/2.3): run Text Recognition on [imageUri] and parse it with ReceiptParser.
-     * Until then the sample receipt stands in for the parsed result.
+     * Called once the scanned photo has been read by text recognition.
+     * TODO(2.3): build the items from [ocr] with ReceiptParser. Until then the sample
+     * receipt stands in for the parsed items, with the real scanned text attached.
      */
-    fun startDraftFromScan(groupId: String?, imageUri: String?) {
+    fun startDraftFromScan(groupId: String?, imageUri: String?, ocr: OcrResult) {
         _draft.value = SampleData.scannedReceipt(paidBy = you.id, groupId = groupId)
-            .copy(imageUri = imageUri)
+            .copy(imageUri = imageUri, scannedText = ocr.rowsAsText())
     }
 
     fun startManualDraft(groupId: String?) {

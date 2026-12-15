@@ -76,27 +76,31 @@ private val steps = listOf("Reading the text…", "Matching items to prices…",
  * ([rememberReceiptScanner]); the cropped photo is then read into a draft receipt.
  */
 @Composable
-fun ScanScreen(nav: NavController, initialGroupId: String?, vm: ExpensesViewModel = hiltViewModel()) {
+fun ScanScreen(
+    nav: NavController,
+    initialGroupId: String?,
+    vm: ExpensesViewModel = hiltViewModel(),
+    scanVm: ScanViewModel = hiltViewModel(),
+) {
     val snap by vm.snapshot.collectAsStateWithLifecycle()
     var groupId by rememberSaveable { mutableStateOf(initialGroupId) }
-    // Set once the scanner hands back a photo; survives rotation and process death.
-    var scannedUri by rememberSaveable { mutableStateOf<String?>(null) }
-    var scanError by rememberSaveable { mutableStateOf<String?>(null) }
-    var step by remember { mutableIntStateOf(0) }
-    val scanning = scannedUri != null
+    // The ScanViewModel does the work, so rotating the phone mid-scan loses nothing.
+    val scanState by scanVm.state.collectAsStateWithLifecycle()
+    val scanning = scanState is ScanState.Working
+    val step = (scanState as? ScanState.Working)?.step ?: 0
+    val scanError = (scanState as? ScanState.Failed)?.message
 
     val startScan = rememberReceiptScanner(
-        onScanned = { uri -> scannedUri = uri.toString() },
+        onScanned = { uri -> scanVm.onScanned(uri, groupId) },
         onCancelled = { /* user backed out of the camera: stay here, no error */ },
-        onError = { message -> scanError = message },
+        onError = { message -> scanVm.onScanError(message) },
     )
 
-    // Visible, honest progress: tell the user what's happening at each stage (Nielsen #1).
-    LaunchedEffect(scannedUri) {
-        val uri = scannedUri ?: return@LaunchedEffect
-        for (i in steps.indices) { step = i; delay(550) }
-        vm.repo.startDraftFromScan(groupId, uri)
-        nav.navigate(Routes.REVIEW) { popUpTo(Routes.SCAN) { inclusive = true } }
+    // Visible, honest progress: each step message matches real work (Nielsen #1).
+    LaunchedEffect(Unit) {
+        scanVm.finished.collect {
+            nav.navigate(Routes.REVIEW) { popUpTo(Routes.SCAN) { inclusive = true } }
+        }
     }
 
     ScreenScaffold(
@@ -153,7 +157,7 @@ fun ScanScreen(nav: NavController, initialGroupId: String?, vm: ExpensesViewMode
             }
             PrimaryButton(
                 if (scanError != null) "Try scanning again" else "Scan receipt",
-                onClick = { scanError = null; startScan() },
+                onClick = { scanVm.clearError(); startScan() },
                 loading = scanning,
                 icon = Icons.Outlined.DocumentScanner,
             )

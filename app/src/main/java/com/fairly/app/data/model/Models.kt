@@ -54,6 +54,8 @@ data class Receipt(
     val extrasMode: ExtrasMode = ExtrasMode.Proportional,
     /** The cropped photo from the document scanner (content:// URI), if scanned. */
     val imageUri: String? = null,
+    /** What text recognition read off the photo, one printed row per line. */
+    val scannedText: String? = null,
 ) {
     val itemsTotal: Money get() = Money(items.sumOf { it.total.cents })
     val grandTotal: Money get() = itemsTotal + tax + tip
