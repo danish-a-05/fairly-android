@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material3.FilterChip
@@ -58,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.fairly.app.ui.ExpensesViewModel
 import com.fairly.app.ui.components.NavIcon
+import com.fairly.app.ui.components.Notice
 import com.fairly.app.ui.components.PrimaryButton
 import com.fairly.app.ui.components.ScreenScaffold
 import com.fairly.app.ui.components.SecondaryButton
@@ -66,25 +68,34 @@ import com.fairly.app.ui.navigation.Routes
 import com.fairly.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
-private val steps = listOf("Finding the edges…", "Reading the text…", "Matching items to prices…", "Checking the total…")
+// The scanner has already found the edges and cropped the photo by the time these run.
+private val steps = listOf("Reading the text…", "Matching items to prices…", "Checking the total…")
 
 /**
- * Step 1 of the scan flow. In this base build the camera is a styled placeholder and
- * "scanning" produces a sample receipt; wiring in ML Kit only replaces [startScan].
+ * Step 1 of the scan flow. "Scan receipt" opens the ML Kit document scanner
+ * ([rememberReceiptScanner]); the cropped photo is then read into a draft receipt.
  */
 @Composable
 fun ScanScreen(nav: NavController, initialGroupId: String?, vm: ExpensesViewModel = hiltViewModel()) {
     val snap by vm.snapshot.collectAsStateWithLifecycle()
     var groupId by rememberSaveable { mutableStateOf(initialGroupId) }
-    var scanning by remember { mutableStateOf(false) }
+    // Set once the scanner hands back a photo; survives rotation and process death.
+    var scannedUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var scanError by rememberSaveable { mutableStateOf<String?>(null) }
     var step by remember { mutableIntStateOf(0) }
+    val scanning = scannedUri != null
+
+    val startScan = rememberReceiptScanner(
+        onScanned = { uri -> scannedUri = uri.toString() },
+        onCancelled = { /* user backed out of the camera: stay here, no error */ },
+        onError = { message -> scanError = message },
+    )
 
     // Visible, honest progress: tell the user what's happening at each stage (Nielsen #1).
-    LaunchedEffect(scanning) {
-        if (!scanning) return@LaunchedEffect
+    LaunchedEffect(scannedUri) {
+        val uri = scannedUri ?: return@LaunchedEffect
         for (i in steps.indices) { step = i; delay(550) }
-        vm.repo.startDraftFromScan(groupId)
-        scanning = false
+        vm.repo.startDraftFromScan(groupId, uri)
         nav.navigate(Routes.REVIEW) { popUpTo(Routes.SCAN) { inclusive = true } }
     }
 
@@ -131,8 +142,19 @@ fun ScanScreen(nav: NavController, initialGroupId: String?, vm: ExpensesViewMode
             }
 
             Spacer(Modifier.height(Spacing.xl))
+            scanError?.let { message ->
+                Notice(
+                    text = message,
+                    icon = Icons.Outlined.ErrorOutline,
+                    container = MaterialTheme.colorScheme.errorContainer,
+                    content = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                Spacer(Modifier.height(Spacing.md))
+            }
             PrimaryButton(
-                "Scan receipt", onClick = { scanning = true }, loading = scanning,
+                if (scanError != null) "Try scanning again" else "Scan receipt",
+                onClick = { scanError = null; startScan() },
+                loading = scanning,
                 icon = Icons.Outlined.DocumentScanner,
             )
             Spacer(Modifier.height(Spacing.sm))
@@ -192,7 +214,7 @@ private fun Viewfinder(scanning: Boolean) {
         }
         if (!scanning) {
             Text(
-                "Camera preview appears here",
+                "Tap \"Scan receipt\" to open the camera",
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.align(Alignment.BottomCenter).padding(Spacing.lg),
