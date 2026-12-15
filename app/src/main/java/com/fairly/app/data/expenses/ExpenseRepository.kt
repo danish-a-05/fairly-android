@@ -70,11 +70,13 @@ class ExpenseRepository {
     // ---- Draft (scan flow) ----
 
     /**
-     * Stand-in for the OCR step. Later: ML Kit Document Scanner → Text Recognition →
-     * ReceiptParser, which produces the same Receipt shape.
+     * Called with the photo from the ML Kit document scanner.
+     * TODO(2.2/2.3): run Text Recognition on [imageUri] and parse it with ReceiptParser.
+     * Until then the sample receipt stands in for the parsed result.
      */
-    fun startDraftFromScan(groupId: String?) {
+    fun startDraftFromScan(groupId: String?, imageUri: String?) {
         _draft.value = SampleData.scannedReceipt(paidBy = you.id, groupId = groupId)
+            .copy(imageUri = imageUri)
     }
 
     fun startManualDraft(groupId: String?) {
