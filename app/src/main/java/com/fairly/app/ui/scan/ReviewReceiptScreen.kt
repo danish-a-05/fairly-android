@@ -173,6 +173,17 @@ fun ReviewReceiptScreen(nav: NavController, vm: ExpensesViewModel = hiltViewMode
                     )
                 }
             }
+            val nothingFound = d.scannedText != null && d.items.all { it.name.isBlank() && it.price.isZero }
+            if (nothingFound && !tried) {
+                item {
+                    Notice(
+                        "We couldn't pick out the items on this receipt. Add them below. " +
+                            "The text we scanned is at the bottom of the page to help.",
+                        icon = Icons.Outlined.DocumentScanner,
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    )
+                }
+            }
             if (tried && hasBadItems) {
                 item {
                     Notice(
