@@ -1,5 +1,8 @@
 package com.fairly.app.ui.scan
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.fairly.app.core.parse.ReceiptParser
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -63,11 +66,14 @@ class ScanViewModel @Inject constructor(
                 return@launch
             }
 
-            // TODO(2.3): ReceiptParser.parse(ocr) replaces the sample items here.
-            _state.value = ScanState.Working(step = 1); delay(300)
-            _state.value = ScanState.Working(step = 2); delay(300)
+            _state.value = ScanState.Working(step = 1)
+            val parsed = withContext(Dispatchers.Default) { ReceiptParser.parse(ocr) }
 
-            repo.startDraftFromScan(groupId, imageUri.toString(), ocr)
+            // "Checking the total": the parser has already reconciled items against the
+            // printed total; the short pause just lets the step be read.
+            _state.value = ScanState.Working(step = 2); delay(250)
+
+            repo.startDraftFromScan(groupId, imageUri.toString(), ocr, parsed)
             _state.value = ScanState.Idle
             _finished.send(Unit)
         }

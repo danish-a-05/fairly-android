@@ -1,5 +1,6 @@
 package com.fairly.app.data.expenses
 
+import com.fairly.app.core.parse.ParsedReceipt
 import com.fairly.app.core.money.Money
 import com.fairly.app.core.ocr.OcrResult
 import com.fairly.app.core.split.DebtSimplifier
@@ -71,13 +72,27 @@ class ExpenseRepository {
     // ---- Draft (scan flow) ----
 
     /**
-     * Called once the scanned photo has been read by text recognition.
-     * TODO(2.3): build the items from [ocr] with ReceiptParser. Until then the sample
-     * receipt stands in for the parsed items, with the real scanned text attached.
+     * Builds the draft from a scanned and parsed receipt. Anything the parser couldn't
+     * find falls back to a sensible default the user can fix on the Review screen.
      */
-    fun startDraftFromScan(groupId: String?, imageUri: String?, ocr: OcrResult) {
-        _draft.value = SampleData.scannedReceipt(paidBy = you.id, groupId = groupId)
-            .copy(imageUri = imageUri, scannedText = ocr.rowsAsText())
+    fun startDraftFromScan(groupId: String?, imageUri: String?, ocr: OcrResult, parsed: ParsedReceipt) {
+        val today = LocalDate.now()
+        val items = parsed.items.map { LineItem(UUID.randomUUID().toString(), it.name, it.price) }
+        _draft.value = Receipt(
+            id = UUID.randomUUID().toString(),
+            merchant = parsed.merchant.orEmpty(),
+            // A date in the future is a misread, not a real receipt date.
+            date = parsed.date?.takeUnless { it.isAfter(today) } ?: today,
+            category = parsed.category ?: Category.Other,
+            items = items.ifEmpty { listOf(LineItem(UUID.randomUUID().toString(), "", Money.ZERO)) },
+            tax = parsed.tax ?: Money.ZERO,
+            tip = parsed.tip ?: Money.ZERO,
+            printedTotal = parsed.total,
+            paidBy = you.id,
+            groupId = groupId,
+            imageUri = imageUri,
+            scannedText = ocr.rowsAsText(),
+        )
     }
 
     fun startManualDraft(groupId: String?) {

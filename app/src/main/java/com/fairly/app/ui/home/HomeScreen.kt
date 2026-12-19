@@ -1,5 +1,6 @@
 package com.fairly.app.ui.home
 
+import com.fairly.app.ui.navigation.navigateToTab
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -104,7 +105,7 @@ fun HomeScreen(nav: NavController, vm: ExpensesViewModel = hiltViewModel()) {
             item {
                 SectionHeader(
                     "Recent", Modifier.padding(start = Spacing.md, end = Spacing.xs),
-                    action = "See all", onAction = { nav.navigate(Routes.ACTIVITY) },
+                    action = "See all", onAction = { nav.navigateToTab(Routes.ACTIVITY) },
                 )
             }
             items(snap.receipts.take(4), key = { it.id }) { r ->
