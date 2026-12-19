@@ -1,5 +1,6 @@
 package com.fairly.app.ui.navigation
 
+import androidx.navigation.NavController
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -84,6 +85,20 @@ object Routes {
     fun scan(groupId: String? = null) = if (groupId == null) "scan" else "scan?groupId=$groupId"
     fun group(id: String) = "group/$id"
     fun receipt(id: String) = "receipt/$id"
+}
+
+/**
+ * Switches to a top-level tab (Home, Groups, Activity, Settings) the way the bottom bar
+ * does: one copy of each tab, each tab remembers its own scroll and sub-screens.
+ * ALWAYS use this to reach a tab, including from buttons like "See all". A plain
+ * navigate() would stack the tab on top of the current one and corrupt the back stack.
+ */
+fun NavController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
@@ -191,13 +206,7 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(tab: Tab, route:
     val selected = route == tab.route
     NavigationBarItem(
         selected = selected,
-        onClick = {
-            nav.navigate(tab.route) {
-                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
-        },
+        onClick = { nav.navigateToTab(tab.route) },
         icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
         label = { Text(tab.label) },
         colors = NavigationBarItemDefaults.colors(
